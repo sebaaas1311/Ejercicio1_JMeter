@@ -1,0 +1,61 @@
+HALLAZGOS Y CONCLUSIONES - PRUEBA DE CARGA DEL SERVICIO DE LOGIN
+================================================================================
+
+1. RESUMEN DEL ESCENARIO Y CRITERIOS DE ACEPTACION
+--------------------------------------------------------------------------------
+- Endpoint probado   : POST https://fakestoreapi.com/auth/login
+- Cabecera           : Content-Type: application/json
+- Parametrización    : 5 credenciales leídas desde data/DataUser.csv (user,passwd)
+- Herramienta        : Apache JMeter 5.6.3
+- Criterios exigidos :
+    * Rendimiento mínimo          : >= 20 TPS (transacciones por segundo)
+    * Tiempo de respuesta máximo  : <= 1500 ms (1,5 segundos)
+    * Tasa de error aceptable     : < 3% del total de peticiones
+
+2. COMPARATIVA DE EJECUCIONES (PREVIA VS. FINAL)
+--------------------------------------------------------------------------------
+A) Ejecución previa (resultados.jtl):
+   - Configurada con los parámetros nominales esperados para el objetivo.
+   - Total de muestras (#Samples) : 1200 (0 FAIL, Error % = 0.00%)
+   - Throughput (Transactions/s)  : 19.87 TPS --> NO CUMPLE por 0.13 TPS (< 20)
+   - Tiempos de respuesta           : Average 447.21 ms | Min 386 ms | Median 431.00 ms
+                                    90th pct 506.00 ms | 95th pct 538.95 ms | 99th pct 656.76 ms
+   - Tiempo máximo (Max)          : 1488 ms   --> CUMPLE (<= 1500 ms)
+   - Índice APDEX                 : 0.944 (T = 500 ms, F = 1500 ms)
+
+B) Ejecución final (resultados2.jtl):
+   - Ajustada para garantizar un margen sobre el umbral de 20 TPS.
+   - Total de muestras (#Samples) : 1296 (+96 muestras frente a la previa)
+   - Throughput (Transactions/s)  : 21.46 TPS --> CUMPLE (+1.59 TPS vs. previa; >= 20)
+   - Tiempos de respuesta           : Average 423.41 ms | Min 354 ms | Median 408.00 ms
+                                    90th pct 464.00 ms | 95th pct 497.00 ms | 99th pct 618.32 ms
+   - Tiempo máximo (Max)          : 1446 ms   --> CUMPLE (<= 1500 ms)
+   - Tasa de error (Error %)      : 0.00%     --> CUMPLE (< 3%)
+   - Índice APDEX                 : 0.980 (T = 500 ms, F = 1500 ms)
+
+3. HALLAZGOS TECNICOS
+--------------------------------------------------------------------------------
+- Análisis del desvió en la ejecución previa (19.87 TPS): Aunque se enviaron
+  1200 peticiones (equivalentes a 20 peticiones/seg durante 60 segundos), el
+  rendimiento promedio global quedo en 19.87 TPS, apenas 0.13 TPS por debajo del
+  mínimo exigido, debido a la fracción de tiempo consumida por el arranque/rampa
+  y cierre de hilos. En esa misma prueba, la latencia maxima (1488 ms) y la
+  tasa de error (0.00%) ya cumplían los criterios.
+- Corrección y mejora en la ejecución final (21.46 TPS): Al elevar el ritmo
+  objetivo del temporizador para compensar la rampa inicial, se alcanzaron
+  1296 muestras y 21.46 TPS sostenidos, manteniendo 0.00% de error y reduciendo
+  ligeramente el máximo a 1446 ms y el p95 a 497.00 ms.
+- Validación funcional y formato JSON: Se verifico que CSV Data Set Config
+  reemplazara correctamente ${user} y ${passwd} en el cuerpo del POST y se
+  aceptaron respuestas HTTP 200/201 con token JWT valido.
+
+4. CONCLUSIONES Y RECOMENDACIONES
+--------------------------------------------------------------------------------
+- Conclusion general: La ejecución previa evidencio que apuntar al limite exacto
+  de 20 TPS puede quedarse corto por decimas (19.87 TPS) ante el tiempo de rampa
+  o cierre; con el ajuste aplicado en la prueba final, el servicio de login
+  cumple plenamente con >= 20 TPS (21.46 TPS), <= 1500 ms (1446 ms max) y
+  < 3% de error (0.00%).
+- Recomendación: Configurar un ligero margen de seguridad en el objetivo de
+  TPS (como en resultados2.jtl) al validar requisitos mínimos de throughput y
+  evaluar siempre percentiles (p95/p99) junto con el valor máximo.
